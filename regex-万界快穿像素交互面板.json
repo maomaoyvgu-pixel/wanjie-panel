@@ -1,0 +1,21 @@
+{
+  "id": "8124de6f-e1c8-42ce-a8b6-3fee599f7e0a",
+  "scriptName": "万界快穿像素交互面板",
+  "disabled": false,
+  "runOnEdit": true,
+  "findRegex": "<wh_panel>[\\s\\S]*?<\\/wh_panel>",
+  "trimStrings": [
+    "\n\n\n",
+    "\n\n\n",
+    "\n\n"
+  ],
+  "replaceString": "",
+  "placement": [
+    2
+  ],
+  "substituteRegex": 0,
+  "minDepth": null,
+  "maxDepth": null,
+  "markdownOnly": true,
+  "promptOnly": false
+}
