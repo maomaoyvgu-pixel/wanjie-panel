@@ -5237,45 +5237,65 @@
 
         function ensureWhRegex() {
           try {
+            if (hostWin.__stWhRegexDone) return;
             const stc = (hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function')
               ? hostWin.SillyTavern.getContext() : null;
-            if (!stc) return;
+            if (!stc) {
+              try { console.warn('[万界快穿面板] 拿不到 SillyTavern 上下文，本轮跳过正则登记'); } catch (e) {}
+              return;
+            }
             let headers = { 'Content-Type': 'application/json' };
             try {
               if (typeof stc.getRequestHeaders === 'function') headers = stc.getRequestHeaders();
             } catch (e) {}
             const base = '/api/regex/';
             fetch(base, { method: 'GET', headers: headers, cache: 'no-store' })
-              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (r) {
+                if (!r || !r.ok) {
+                  try { console.warn('[万界快穿面板] 读取正则列表失败 HTTP ' + (r ? r.status : '?')); } catch (e) {}
+                  return null;
+                }
+                return r.json();
+              })
               .then(function (list) {
                 if (!Array.isArray(list)) return;
                 const hit = list.some(function (x) {
                   return x && (x.scriptName === WH_REGEX_NAME || String(x.findRegex || '').indexOf('<wh_panel>') >= 0);
                 });
-                if (hit) return;
+                if (hit) {
+                  hostWin.__stWhRegexDone = true;
+                  try { console.log('[万界快穿面板] 正则已存在，跳过登记'); } catch (e) {}
+                  return;
+                }
                 return fetch(base, { method: 'POST', headers: headers, body: JSON.stringify(WH_REGEX_DEF) })
                   .then(function (r) {
                     if (r && r.ok) {
+                      hostWin.__stWhRegexDone = true;
                       try { console.log('[万界快穿面板] 已自动登记隐藏面板数据的正则，刷新后生效'); } catch (e) {}
                       try { showToast('🪄 已自动登记正则，刷新页面后生效'); } catch (e) {}
+                    } else {
+                      try { console.warn('[万界快穿面板] 写入正则失败 HTTP ' + (r ? r.status : '?')); } catch (e) {}
                     }
                   });
               })
-              .catch(function () {});
+              .catch(function (e) { try { console.warn('[万界快穿面板] 正则接口异常：', e); } catch (x) {} });
           } catch (e) {}
         }
 
+        // 扩展是页面起来之后才加载的，APP_READY 那时已经发过去了，
+        // 所以不能只等事件：立即查一次，再在 4 秒、12 秒各补一次。
         if (!hostWin.__stWhRegexHook) {
           hostWin.__stWhRegexHook = true;
           try {
             const stx = (hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function')
               ? hostWin.SillyTavern.getContext() : null;
-            if (stx && typeof stx.eventSource !== 'undefined' && stx.event_types && stx.event_types.APP_READY) {
-              stx.eventSource.on(stx.event_types.APP_READY, function () { setTimeout(ensureWhRegex, 1500); });
-            } else {
-              setTimeout(ensureWhRegex, 2500);
+            if (stx && stx.eventSource && stx.event_types && stx.event_types.APP_READY) {
+              stx.eventSource.on(stx.event_types.APP_READY, function () { setTimeout(ensureWhRegex, 1200); });
             }
-          } catch (e) { setTimeout(ensureWhRegex, 2500); }
+          } catch (e) {}
+          setTimeout(ensureWhRegex, 1200);
+          setTimeout(ensureWhRegex, 4500);
+          setTimeout(ensureWhRegex, 12000);
         }
 
         hostWin.openWorldHopModal = openPanel;
